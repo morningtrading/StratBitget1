@@ -13,31 +13,41 @@ Important: Use at your own risk. Test on paper or with very small size first.
 - Polling loop with rate limiting and basic error handling
 
 ## Setup
-1. Create a `.env` file from the example and fill your API credentials:
-```
-BITGET_API_KEY=...
-BITGET_API_SECRET=...
-BITGET_API_PASSWORD=...
-```
 
-2. Install packages
+### 1. Create your `.env` file (API credentials, never share this file!):
+```
+BITGET_API_KEY=your_bitget_api_key
+BITGET_API_SECRET=your_bitget_api_secret
+BITGET_API_PASSWORD=your_bitget_api_passphrase
+```
+You can copy `.env.example` and fill in your real keys.
+
+### 2. Create or edit `bot.conf` for strategy and symbol settings:
+```
+[strategy]
+SYMBOLS = SOL,ETH,XRP,HYPER,LTC
+TIMEFRAME = 1m
+FAST_EMA = 21
+SLOW_EMA = 55
+POSITION_SIZE_USDT = 50
+TP_PCT = 0.01
+SL_PCT = 0.005
+POLL_SECONDS = 90
+LEVERAGE = 3
+```
+- `SYMBOLS`: Comma-separated list of symbols (no /USDT, just base, e.g. SOL,ETH)
+- `TP_PCT` and `SL_PCT` are decimals (e.g. 0.01 for 1%)
+- All values can be tuned; see comments in the file for details.
+
+### 3. Install packages
 ```
 pip install -r requirements.txt
 ```
 
 ## Run
 ```
-python src/main.py
+python src/run_strat1.py
 ```
-
-### Optional args (env or edit code)
-- FAST_EMA=21
-- SLOW_EMA=55
-- TIMEFRAME=5m
-- POSITION_SIZE_USDT=50
-- TP_PCT=0.01   # 1%
-- SL_PCT=0.005  # 0.5%
-- POLL_SECONDS=10
 
 ## Notes
 - The bot uses market orders and does not place resting TP/SL orders; it monitors price and exits when TP or SL hit.

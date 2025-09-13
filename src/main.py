@@ -42,7 +42,11 @@ MARKET_TYPE = 'swap'  # linear perps
 def get_conf(key, typ, env=None, default=None):
     # Precedence: bot.conf > env > default
     if key in conf:
-        return typ(conf[key])
+        value = conf[key]
+        # Handle comma-separated values by taking the first one
+        if isinstance(value, str) and ',' in value:
+            value = value.split(',')[0].strip()
+        return typ(value)
     if env and os.getenv(env) is not None:
         return typ(os.getenv(env))
     return default

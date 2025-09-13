@@ -1,0 +1,77 @@
+{
+  "SOL": {
+    "fast_ema": 14,
+    "slow_ema": 25,
+    "timeframe": "1h"
+  },
+  "LINK": {
+    "fast_ema": 6,
+    "slow_ema": 40,
+    "timeframe": "4h"
+  },
+  "PUMP": {
+    "fast_ema": 6,
+    "slow_ema": 20,
+    "timeframe": "30m"
+  },
+  "ONDO": {
+    "fast_ema": 8,
+    "slow_ema": 15,
+    "timeframe": "1h"
+  },
+  "AERO": {
+    "fast_ema": 6,
+    "slow_ema": 20,
+    "timeframe": "30m"
+  },
+  "HYPE": {
+    "fast_ema": 8,
+    "slow_ema": 85,
+    "timeframe": "4h"
+  },
+  "SUI": {
+    "fast_ema": 6,
+    "slow_ema": 35,
+    "timeframe": "4h"
+  },
+  "PYTH": {
+    "fast_ema": 8,
+    "slow_ema": 15,
+    "timeframe": "4h"
+  },
+  "CRO": {
+    "fast_ema": 10,
+    "slow_ema": 45,
+    "timeframe": "15m"
+  },
+  "TREE": {
+    "fast_ema": 38,
+    "slow_ema": 60,
+    "timeframe": "1h"
+  },
+  "CTSI": {
+    "fast_ema": 8,
+    "slow_ema": 15,
+    "timeframe": "30m"
+  },
+  "RAY": {
+    "fast_ema": 6,
+    "slow_ema": 15,
+    "timeframe": "4h"
+  },
+  "LTC": {
+    "fast_ema": 10,
+    "slow_ema": 15,
+    "timeframe": "4h"
+  },
+  "QNT": {
+    "fast_ema": 6,
+    "slow_ema": 45,
+    "timeframe": "4h"
+  },
+  "BNB": {
+    "fast_ema": 18,
+    "slow_ema": 45,
+    "timeframe": "4h"
+  }
+}

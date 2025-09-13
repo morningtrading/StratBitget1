@@ -20,7 +20,11 @@ else:
 
 def get_conf(key, typ, env=None, default=None):
     if key in conf:
-        return typ(conf[key])
+        value = conf[key]
+        # Handle comma-separated values by taking the first one
+        if isinstance(value, str) and ',' in value:
+            value = value.split(',')[0].strip()
+        return typ(value)
     if env and os.getenv(env) is not None:
         return typ(os.getenv(env))
     return default
@@ -29,8 +33,6 @@ API_KEY = os.getenv('BITGET_API_KEY', '')
 API_SECRET = os.getenv('BITGET_API_SECRET', '')
 API_PASSWORD = os.getenv('BITGET_API_PASSWORD', '')
 
-
-# Multi-symbol support
 SYMBOLS_RAW = get_conf('SYMBOLS', str, 'SYMBOLS', 'SOL')
 SYMBOLS = [s.strip().upper() for s in SYMBOLS_RAW.split(',') if s.strip()]
 MARKET_TYPE = 'swap'
@@ -114,7 +116,6 @@ def get_signal(df: pd.DataFrame) -> str:
 def get_position(exchange: ccxt.Exchange, symbol: str):
     try:
         dprint('Fetching positions...')
-        exchange.load_markets()
         positions = exchange.fetch_positions([symbol])
         dprint('Positions:', positions)
         for p in positions:
@@ -191,31 +192,29 @@ def set_leverage(exchange, symbol, leverage):
         if hasattr(exchange, 'set_leverage'):
             dprint(f"Setting leverage {leverage}x for {symbol}")
             exchange.set_leverage(leverage, symbol)
-            print(f"Leverage set to {leverage}x for {symbol}")
+            pass  # Removed print statement for leverage confirmation
         else:
             print("Exchange does not support set_leverage method via ccxt.")
     except Exception as e:
         print(f"Failed to set leverage: {e}")
 
-
 def symbol_to_ccxt(symbol):
-    # Map e.g. SOL -> SOL/USDT:USDT
     return f"{symbol}/USDT:USDT"
 
-def run_strategy_for_symbol(symbol):
+def run_strategy_for_symbol(symbol, exchange, markets):
     ccxt_symbol = symbol_to_ccxt(symbol)
-    print(f"[Thread {symbol}] Starting bot with leverage control...")
+    pass  # Removed print statement for thread start
     dprint(f'[Thread {symbol}] Debug mode enabled')
-    exchange = make_exchange()
-    dprint(f'[Thread {symbol}] Exchange created')
-    exchange.set_sandbox_mode(False)
-    dprint(f'[Thread {symbol}] Sandbox mode set to False')
-    market = get_market(exchange, ccxt_symbol)
+    market = markets[ccxt_symbol]
     dprint(f'[Thread {symbol}] Market loaded')
     set_leverage(exchange, ccxt_symbol, LEVERAGE)
-    print(f"[Thread {symbol}] Running EMA cross bot on {ccxt_symbol} {TIMEFRAME} | fast={FAST_EMA} slow={SLOW_EMA} | leverage={LEVERAGE}x")
+    # Display bot start info only once per thread
+    from datetime import datetime
+    now_str = datetime.now().strftime('%H:%M:%S')
+    print(f"[Thread {symbol}] {now_str} | Running EMA cross bot on {ccxt_symbol} {TIMEFRAME} | fast={FAST_EMA} slow={SLOW_EMA}")
     last_signal_time = None
     last_signal_type = None
+    last_ema_diff = None
     while True:
         try:
             dprint(f'[Thread {symbol}] Top of main loop')
@@ -224,11 +223,24 @@ def run_strategy_for_symbol(symbol):
                 ema_fast = df['close'].ewm(span=FAST_EMA, adjust=False).mean().iloc[-2]
                 ema_slow = df['close'].ewm(span=SLOW_EMA, adjust=False).mean().iloc[-2]
                 ema_diff = ema_fast - ema_slow
+                ema_trend = "bullish" if ema_diff > 0 else ("bearish" if ema_diff < 0 else "neutral")
+                if last_ema_diff is not None:
+                    if abs(ema_diff) > abs(last_ema_diff):
+                        evolution = "getting larger"
+                    elif abs(ema_diff) < abs(last_ema_diff):
+                        evolution = "getting smaller"
+                    else:
+                        evolution = "no change"
+                else:
+                    evolution = "n/a"
+                last_ema_diff = ema_diff
+                from datetime import datetime
+                now_str = datetime.now().strftime('%H:%M:%S')
                 if last_signal_time is not None:
                     mins_ago = (time.time() - last_signal_time) / 60
-                    print(f"[Thread {symbol}] data pooled | EMA diff = {ema_diff:.5f} | last signal: {last_signal_type} {mins_ago:.1f} min ago")
+                    print(f"[Thread {symbol}] {now_str} | data pooled | EMA diff = {ema_diff:.5f} ({ema_trend}, {evolution}) | last signal: {last_signal_type} {mins_ago:.1f} min ago")
                 else:
-                    print(f"[Thread {symbol}] data pooled | EMA diff = {ema_diff:.5f} | last signal: NOTYET")
+                    print(f"[Thread {symbol}] {now_str} | data pooled | EMA diff = {ema_diff:.5f} ({ema_trend}, {evolution}) | last signal: NOTYET")
             else:
                 print(f"[Thread {symbol}] data pooled | Not enough data for EMA diff yet | last signal: NOTYET")
             signal = get_signal(df)
@@ -266,12 +278,23 @@ def run_strategy_for_symbol(symbol):
 
 def main():
     print(f"Starting multi-symbol bot for: {', '.join(SYMBOLS)}")
+    exchange = make_exchange()
+    dprint('Exchange created')
+    exchange.set_sandbox_mode(False)
+    dprint('Sandbox mode set to False')
+    exchange.load_markets()
+    dprint('Markets loaded')
+    markets = exchange.markets
     threads = []
     for symbol in SYMBOLS:
-        t = threading.Thread(target=run_strategy_for_symbol, args=(symbol,), daemon=True)
+        ccxt_symbol = symbol_to_ccxt(symbol)
+        if ccxt_symbol not in markets:
+            print(f"[Thread {symbol}] ERROR: {ccxt_symbol} not found in Bitget markets. Skipping.")
+            continue
+        t = threading.Thread(target=run_strategy_for_symbol, args=(symbol, exchange, markets), daemon=True)
         t.start()
         threads.append(t)
-    # Keep main thread alive
+        time.sleep(2)
     while True:
         time.sleep(60)
 
